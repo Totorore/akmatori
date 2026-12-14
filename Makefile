@@ -24,6 +24,9 @@ deps: ## Download dependencies
 build: ## Build the application
 	$(GOBUILD) -o $(BINARY_NAME) -v ./cmd/akmatori
 
+build-akm: ## Build the akm command-line client
+	$(GOBUILD) -o akm -v ./cmd/akm
+
 build-linux: ## Build for Linux
 	GOOS=linux GOARCH=amd64 $(GOBUILD) -o $(BINARY_NAME)-linux-amd64 -v ./cmd/akmatori
 

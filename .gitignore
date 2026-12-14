@@ -10,6 +10,7 @@ akmatori_data/*
 *.so
 *.dylib
 /akmatori
+/akm
 /mcp-gateway/mcp-gateway
 
 # Test binary, built with `go test -c`
