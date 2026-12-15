@@ -115,9 +115,9 @@ components:
     Integration:
       type: object
       description: |
-        A configured connection to a messaging provider (Slack, Telegram, Discord, Zulip).
+        A configured connection to a messaging provider (Slack, Telegram, Discord, Zulip, Webhook).
         Credentials are stored as a JSON blob whose shape is provider-specific;
-        Telegram and Discord use {"bot_token": "..."}; Zulip uses {"site_url",
+        Telegram and Discord use {"bot_token": "..."}; Webhook uses {"url", optional "secret" and "auth_token"}; Zulip uses {"site_url",
         "email", "api_key"} of a bot plus an optional "topic" (default "Akmatori").
         Secret values are masked in responses.
       properties:
@@ -125,7 +125,7 @@ components:
         uuid: {type: string, format: uuid}
         provider:
           type: string
-          enum: [slack, telegram, discord, zulip]
+          enum: [slack, telegram, discord, zulip, webhook]
         name: {type: string}
         credentials:
           type: object
@@ -144,7 +144,7 @@ components:
       properties:
         provider:
           type: string
-          enum: [slack, telegram, discord, zulip]
+          enum: [slack, telegram, discord, zulip, webhook]
         name: {type: string}
         credentials:
           type: object
@@ -175,7 +175,7 @@ components:
         integration_id: {type: integer}
         external_id:
           type: string
-          description: "Provider-specific channel handle: Slack channel ID, Telegram chat ID (optionally chat_id:topic_id), Discord channel ID, Zulip channel (stream) name or ID"
+          description: "Provider-specific channel handle: Slack channel ID, Telegram chat ID (optionally chat_id:topic_id), Discord channel ID, Zulip channel (stream) name or ID, Webhook: any target string passed through in the payload"
         display_name: {type: string}
         can_post: {type: boolean}
         can_listen: {type: boolean}
@@ -214,7 +214,7 @@ components:
         external_id: {type: string}
         display_name: {type: string}
         can_post: {type: boolean}
-        can_listen: {type: boolean, description: "Slack only; true is rejected (400) for outbound-only Telegram, Discord and Zulip integrations"}
+        can_listen: {type: boolean, description: "Slack only; true is rejected (400) for outbound-only Telegram, Discord, Zulip and Webhook integrations"}
         is_default_post: {type: boolean}
         extraction_prompt: {type: string}
         process_human_messages: {type: boolean}
