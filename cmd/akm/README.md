@@ -59,6 +59,6 @@ does not name yet.
 
 ## Agent skill
 
-`cmd/akm/skill/SKILL.md` is an [Agent Skills](https://github.com/agentskills/agentskills) document for
-Claude Code, Codex and similar agents: symlink the `skill` directory as `akm` into the agent's skills
-folder (for example `~/.claude/skills/akm`).
+`skills/akmatori/SKILL.md` is the operator skill, an [Agent Skills](https://github.com/agentskills/agentskills)
+document for Claude Code, Codex and similar agents. `skills/install.sh [claude|codex|<dir>]` links it into the
+agent's skills folder.

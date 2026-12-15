@@ -1,5 +1,5 @@
 ---
-name: akm
+name: akmatori
 description: >-
   Operate an Akmatori installation (self-hosted AIOps: alerts in, LLM agent investigations, approval-gated
   remediation) from the shell with the `akm` CLI instead of the web dashboard. Use it to read incidents,
@@ -107,6 +107,7 @@ type expects (`X-Alertmanager-Secret` for the Alertmanager type).
   where the API does (creation responses).
 - Credentials go in once through `tools create` / `add-ssh-key` / `llm-create` and are stored encrypted by
   the install; `tools get` does not return them.
-- When a verb is missing, use `akm api METHOD /api/path` and consider adding the verb to `cmd/akm/main.go`.
+- When a verb is missing, use `akm api METHOD /api/path` and consider adding the verb to `cmd/akm/main.go`;
+  an API change updates this skill and `docs/openapi.yaml` in the same PR.
 - `akm openapi` is the install's own spec; a few routes (`/api/runbooks`, `/api/proposals`, `/api/events`,
   `/api/http-connectors`, incident sub-routes) are implemented but not yet documented there.
