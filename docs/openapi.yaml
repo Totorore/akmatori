@@ -643,6 +643,277 @@ components:
           type: string
           format: date-time
 
+    Runbook:
+      type: object
+      properties:
+        id: {type: integer}
+        title: {type: string}
+        content: {type: string}
+        created_at: {type: string, format: date-time}
+        updated_at: {type: string, format: date-time}
+
+    RunbookRequest:
+      type: object
+      properties:
+        title: {type: string}
+        content: {type: string}
+
+    HTTPConnector:
+      type: object
+      description: A user-defined HTTP tool type, served to agents through the MCP Gateway
+      properties:
+        id: {type: integer}
+        tool_type_name:
+          type: string
+          description: Unique name of the tool type
+        description: {type: string}
+        base_url_field:
+          type: string
+          description: Name of the instance setting that holds the base URL
+        auth_config:
+          type: object
+          additionalProperties: true
+          description: Authentication configuration
+        tools:
+          type: object
+          additionalProperties: true
+          description: Tool definitions exposed by the connector
+        enabled: {type: boolean}
+        created_at: {type: string, format: date-time}
+        updated_at: {type: string, format: date-time}
+
+    HTTPConnectorCreateRequest:
+      type: object
+      required: [tool_type_name, base_url_field]
+      properties:
+        tool_type_name: {type: string}
+        description: {type: string}
+        base_url_field: {type: string}
+        auth_config:
+          type: object
+          additionalProperties: true
+        tools:
+          type: object
+          additionalProperties: true
+
+    HTTPConnectorUpdateRequest:
+      type: object
+      description: Partial update; omitted fields are left unchanged
+      properties:
+        tool_type_name: {type: string}
+        description: {type: string}
+        base_url_field: {type: string}
+        auth_config:
+          type: object
+          additionalProperties: true
+        tools:
+          type: object
+          additionalProperties: true
+        enabled: {type: boolean}
+
+    Proposal:
+      type: object
+      description: A self-improvement proposal (runbook, memory, cron job or skill prompt change) awaiting operator review
+      properties:
+        id: {type: integer}
+        uuid: {type: string}
+        kind:
+          type: string
+          enum: [runbook_new, runbook_update, memory_new, memory_update, cron_new, cron_update, skill_prompt_update]
+        status:
+          type: string
+          enum: [pending, approved, rejected, apply_failed, superseded]
+        title: {type: string}
+        reasoning: {type: string}
+        target_ref:
+          type: string
+          description: Reference to the live object an update proposal changes
+        current_snapshot:
+          type: string
+          description: JSON snapshot of the live target when the proposal was made
+        proposed_content:
+          type: string
+          description: JSON content that approval applies
+        source_incident_uuids:
+          type: object
+          description: 'Evidence incidents, as {"uuids": [...]}'
+          additionalProperties: true
+        evaluation_run_uuid: {type: string}
+        chat_incident_uuid:
+          type: string
+          description: Scope backing the refinement chat; empty until the first chat message
+        created_by: {type: string}
+        apply_error: {type: string}
+        applied_at: {type: string, format: date-time}
+        created_at: {type: string, format: date-time}
+        updated_at: {type: string, format: date-time}
+
+    ProposalChatMessage:
+      type: object
+      properties:
+        id: {type: integer}
+        proposal_uuid: {type: string}
+        role:
+          type: string
+          enum: [operator, assistant]
+        content: {type: string}
+        created_at: {type: string, format: date-time}
+
+    EventFeedItem:
+      type: object
+      description: One row of the events feed, joined to its alert, incident and request work
+      properties:
+        event_uuid: {type: string}
+        kind:
+          type: string
+          enum: [alert, change, info, request]
+        source_kind:
+          type: string
+          description: webhook, slack_listener, slack_mention, manual, cron or proposal
+        source_type: {type: string}
+        source_uuid: {type: string}
+        classification: {type: string}
+        classification_confidence: {type: number, nullable: true}
+        classification_reasoning: {type: string}
+        title: {type: string}
+        occurred_at: {type: string, format: date-time}
+        status:
+          type: string
+          description: Firing/resolved state for alert events, run status for request events, empty for change and info events
+        target_host: {type: string}
+        alert_uuid: {type: string}
+        incident_uuid: {type: string}
+        scope_uuid: {type: string}
+        correlated: {type: boolean}
+        correlation_confidence: {type: number, nullable: true}
+        correlation_reasoning: {type: string}
+        correlation_decision: {type: string}
+        incident_title: {type: string}
+        incident_status: {type: string}
+
+    Alert:
+      type: object
+      properties:
+        uuid: {type: string}
+        incident_uuid: {type: string}
+        status:
+          type: string
+          description: firing or resolved
+        fingerprint: {type: string}
+        source_uuid: {type: string}
+        source_fingerprint: {type: string}
+        alert_name: {type: string}
+        target_host: {type: string}
+        fired_at: {type: string, format: date-time}
+        resolved_at: {type: string, format: date-time}
+        resolved_by:
+          type: string
+          description: source, operator or sweep; empty when unknown
+        raw_payload:
+          type: object
+          additionalProperties: true
+        event_uuid: {type: string}
+        last_seen_at: {type: string, format: date-time}
+        correlated: {type: boolean}
+        correlation_confidence: {type: number, nullable: true}
+        correlation_reasoning: {type: string}
+        correlation_decision: {type: string}
+        created_at: {type: string, format: date-time}
+        updated_at: {type: string, format: date-time}
+
+    RetentionSettings:
+      type: object
+      properties:
+        id: {type: integer}
+        enabled: {type: boolean}
+        retention_days: {type: integer, minimum: 1, maximum: 3650}
+        cleanup_interval_hours: {type: integer, minimum: 1, maximum: 8760}
+        created_at: {type: string, format: date-time}
+        updated_at: {type: string, format: date-time}
+
+    FormattingRule:
+      type: object
+      description: >-
+        Response formatting rule. Rules are evaluated in position order and the
+        first match formats the answer. Empty match fields are wildcards.
+      properties:
+        id: {type: integer}
+        uuid: {type: string}
+        name: {type: string, maxLength: 255}
+        enabled: {type: boolean}
+        position: {type: integer}
+        match_source_kind:
+          type: string
+          enum: ['', alert, cron, slack_mention, slack_listener, manual, proposal]
+        match_source_uuid: {type: string, format: uuid}
+        match_channel_uuid: {type: string, format: uuid}
+        match_last_skill: {type: string, maxLength: 64}
+        match_expression:
+          type: string
+          maxLength: 4096
+          description: Boolean expression, used instead of the simple match fields (not together with them)
+        system_prompt: {type: string, maxLength: 8192}
+        output_schema_example: {type: string, maxLength: 8192}
+        max_tokens: {type: integer, minimum: 1, maximum: 8000}
+        temperature: {type: number, minimum: 0, maximum: 2}
+        created_at: {type: string, format: date-time}
+        updated_at: {type: string, format: date-time}
+
+    FormattingRuleCreateRequest:
+      type: object
+      required: [name]
+      description: Omitted enabled defaults to true, max_tokens to 1500 and temperature to 0.2
+      properties:
+        name: {type: string, maxLength: 255}
+        enabled: {type: boolean}
+        match_source_kind: {type: string}
+        match_source_uuid: {type: string, format: uuid}
+        match_channel_uuid: {type: string, format: uuid}
+        match_last_skill: {type: string, maxLength: 64}
+        match_expression: {type: string, maxLength: 4096}
+        system_prompt: {type: string, maxLength: 8192}
+        output_schema_example: {type: string, maxLength: 8192}
+        max_tokens: {type: integer, minimum: 1, maximum: 8000}
+        temperature: {type: number, minimum: 0, maximum: 2}
+
+    FormattingRuleUpdateRequest:
+      type: object
+      description: Partial update; match fields accept an empty string to clear a condition back to wildcard
+      properties:
+        name: {type: string, maxLength: 255}
+        enabled: {type: boolean}
+        match_source_kind: {type: string}
+        match_source_uuid: {type: string}
+        match_channel_uuid: {type: string}
+        match_last_skill: {type: string, maxLength: 64}
+        match_expression: {type: string, maxLength: 4096}
+        system_prompt: {type: string, maxLength: 8192}
+        output_schema_example: {type: string, maxLength: 8192}
+        max_tokens: {type: integer, minimum: 1, maximum: 8000}
+        temperature: {type: number, minimum: 0, maximum: 2}
+
+    AlertMoveResult:
+      type: object
+      properties:
+        incident_uuid:
+          type: string
+          description: Incident the alert belongs to after the move
+
+    ProposalConflict:
+      type: object
+      properties:
+        error: {type: string}
+        proposal:
+          $ref: '#/components/schemas/Proposal'
+
+    SkillScript:
+      type: object
+      properties:
+        filename: {type: string}
+        content: {type: string}
+        size: {type: integer, format: int64}
+        modified_at: {type: string, format: date-time}
+
   responses:
     BadRequest:
       description: Invalid request
@@ -1122,6 +1393,14 @@ paths:
       operationId: listIncidents
       tags: [Incidents]
       parameters:
+        - name: status
+          in: query
+          schema:
+            type: string
+          description: >-
+            Comma-separated statuses. Besides the incident statuses, "alert_active"
+            matches alert incidents that are completed but still have a firing alert,
+            and "completed" excludes those.
         - name: from
           in: query
           schema:
@@ -1139,7 +1418,7 @@ paths:
           schema:
             type: integer
             minimum: 1
-          description: Page number (enables pagination)
+          description: Page number (default 1)
         - name: per_page
           in: query
           schema:
@@ -1147,26 +1426,26 @@ paths:
             minimum: 1
             maximum: 200
           description: Items per page (default 50, max 200)
+        - name: trend_window
+          in: query
+          schema:
+            type: string
+            enum: [1h, 3h]
+          description: Window of the per-incident alert trend sparkline (default 1h)
       responses:
         '200':
-          description: |
-            Without pagination params: returns array of incidents (max 500).
-            With page/per_page: returns paginated envelope.
+          description: Paginated envelope of incidents
           content:
             application/json:
               schema:
-                oneOf:
-                  - type: array
+                type: object
+                properties:
+                  data:
+                    type: array
                     items:
                       $ref: '#/components/schemas/Incident'
-                  - type: object
-                    properties:
-                      data:
-                        type: array
-                        items:
-                          $ref: '#/components/schemas/Incident'
-                      pagination:
-                        $ref: '#/components/schemas/PaginationMeta'
+                  pagination:
+                    $ref: '#/components/schemas/PaginationMeta'
     post:
       summary: Create incident
       operationId: createIncident
@@ -2719,3 +2998,1176 @@ paths:
         - { name: error, in: query, schema: { type: string } }
       responses:
         '200': { description: HTML page that returns to the UI }
+
+  # ===== Incident and alert actions =====
+  /incidents/{uuid}/response:
+    parameters:
+      - name: uuid
+        in: path
+        required: true
+        schema:
+          type: string
+    get:
+      summary: Get the newest answer of an incident
+      description: Lightweight projection of an incident (no agent log).
+      operationId: getIncidentResponse
+      tags: [Incidents]
+      responses:
+        '200':
+          description: Title, status and newest answer
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  uuid: {type: string}
+                  title: {type: string}
+                  status: {type: string}
+                  response: {type: string}
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  /incidents/{uuid}/alerts:
+    parameters:
+      - name: uuid
+        in: path
+        required: true
+        schema:
+          type: string
+    get:
+      summary: List the alerts attached to an incident
+      description: Ordered by fired_at, oldest first.
+      operationId: listIncidentAlerts
+      tags: [Incidents]
+      responses:
+        '200':
+          description: Alerts of the incident
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Alert'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  /incidents/{uuid}/close:
+    parameters:
+      - name: uuid
+        in: path
+        required: true
+        schema:
+          type: string
+    post:
+      summary: Close an incident manually
+      description: >-
+        Closing an incident that still has firing alerts, or whose run is still
+        pending or running, needs confirm=true; the linked firing alerts are then
+        resolved as part of the close. Without it the call returns 409 with
+        requires_confirmation.
+      operationId: closeIncident
+      tags: [Incidents]
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                confirm:
+                  type: boolean
+                  description: Force the close despite firing alerts or a run in progress
+      responses:
+        '200':
+          description: Incident closed
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  status:
+                    type: string
+                    enum: [closed]
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          description: Already closed, or confirmation required
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  error: {type: string}
+                  requires_confirmation: {type: boolean}
+                  firing_alert_count: {type: integer}
+                  in_progress: {type: boolean}
+
+  /incidents/sweep-stale:
+    post:
+      summary: Run the stale-incident close sweep
+      description: >-
+        With dry_run=true it reports what would close without changing anything,
+        also when automatic closing is disabled, so the effect of
+        incident_auto_close_minutes can be checked first.
+      operationId: sweepStaleIncidents
+      tags: [Incidents]
+      parameters:
+        - name: dry_run
+          in: query
+          schema:
+            type: boolean
+          description: Report candidates without closing them (only the value "true" enables it)
+      responses:
+        '200':
+          description: Sweep result
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  dry_run: {type: boolean}
+                  enabled: {type: boolean}
+                  window_minutes: {type: integer}
+                  cutoff: {type: string, format: date-time}
+                  candidate_count: {type: integer}
+                  candidates:
+                    type: array
+                    items:
+                      type: object
+                      additionalProperties: true
+                  incidents_closed: {type: integer}
+                  truncated: {type: boolean}
+        '503':
+          description: Stale incident close service not available
+
+  /alerts/{uuid}/move:
+    parameters:
+      - name: uuid
+        in: path
+        required: true
+        schema:
+          type: string
+    post:
+      summary: Move an alert to another incident
+      description: >-
+        With target_incident_uuid the alert is linked to that existing incident.
+        With an empty target or no body it is detached and a fresh investigation
+        starts for it.
+      operationId: moveAlert
+      tags: [Incidents]
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                target_incident_uuid:
+                  type: string
+                  description: Incident to attach the alert to; empty spawns a new investigation
+      responses:
+        '200':
+          description: The incident the alert now belongs to
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AlertMoveResult'
+        '400':
+          description: Target incident does not exist or is the alert's current incident
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          description: The alert was moved by a concurrent request
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+
+  /alerts/{uuid}/unlink:
+    parameters:
+      - name: uuid
+        in: path
+        required: true
+        schema:
+          type: string
+    post:
+      summary: Detach an alert and investigate it separately
+      description: Equivalent to moving the alert with an empty target.
+      operationId: unlinkAlert
+      tags: [Incidents]
+      responses:
+        '200':
+          description: The new incident of the alert
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AlertMoveResult'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          description: The alert was moved by a concurrent request
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+
+  /alerts/{uuid}/resolve:
+    parameters:
+      - name: uuid
+        in: path
+        required: true
+        schema:
+          type: string
+    post:
+      summary: Mark a firing alert resolved
+      operationId: resolveAlert
+      tags: [Incidents]
+      responses:
+        '200':
+          description: Alert resolved
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  status:
+                    type: string
+                    enum: [resolved]
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          description: Alert is already resolved
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+
+  # ===== Events =====
+  /events:
+    get:
+      summary: List events
+      description: Paginated events feed, newest first.
+      operationId: listEvents
+      tags: [Events]
+      parameters:
+        - name: from
+          in: query
+          schema: {type: integer, format: int64}
+          description: Start time (unix seconds, on occurred_at)
+        - name: to
+          in: query
+          schema: {type: integer, format: int64}
+          description: End time (unix seconds, on occurred_at)
+        - name: kind
+          in: query
+          schema:
+            type: string
+            enum: [alert, change, info, request]
+        - name: source
+          in: query
+          schema:
+            type: string
+            enum: [webhook, slack_listener, slack_mention, manual, cron, proposal]
+        - name: search
+          in: query
+          schema: {type: string}
+          description: UUID prefix of the event, alert, incident or scope; substring of title or host
+        - name: type
+          in: query
+          deprecated: true
+          schema: {type: string}
+          description: Legacy filter; an event kind or a source
+        - name: page
+          in: query
+          schema: {type: integer, minimum: 1, maximum: 100000}
+        - name: per_page
+          in: query
+          schema: {type: integer, minimum: 1, maximum: 200}
+          description: Items per page (default 50, max 200)
+      responses:
+        '200':
+          description: Page of events
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/EventFeedItem'
+                  pagination:
+                    $ref: '#/components/schemas/PaginationMeta'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+
+  /events/raw:
+    get:
+      summary: Get the raw payload of an event
+      operationId: getEventRaw
+      tags: [Events]
+      parameters:
+        - name: uuid
+          in: query
+          required: true
+          schema: {type: string}
+          description: Event UUID
+      responses:
+        '200':
+          description: Raw payload and original message, where the event has them
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  raw:
+                    type: object
+                    additionalProperties: true
+                  original_message: {}
+                  labels:
+                    type: object
+                    additionalProperties: true
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  # ===== Runbooks =====
+  /runbooks:
+    get:
+      summary: List runbooks
+      operationId: listRunbooks
+      tags: [Runbooks]
+      responses:
+        '200':
+          description: Runbooks
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Runbook'
+    post:
+      summary: Create a runbook
+      operationId: createRunbook
+      tags: [Runbooks]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RunbookRequest'
+      responses:
+        '201':
+          description: Runbook created
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Runbook'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+
+  /runbooks/{id}:
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+    get:
+      summary: Get a runbook
+      operationId: getRunbook
+      tags: [Runbooks]
+      responses:
+        '200':
+          description: Runbook
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Runbook'
+        '404':
+          $ref: '#/components/responses/NotFound'
+    put:
+      summary: Update a runbook
+      operationId: updateRunbook
+      tags: [Runbooks]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RunbookRequest'
+      responses:
+        '200':
+          description: Updated runbook
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Runbook'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+    delete:
+      summary: Delete a runbook
+      operationId: deleteRunbook
+      tags: [Runbooks]
+      responses:
+        '204':
+          description: Runbook deleted
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  # ===== Proposals =====
+  /proposals:
+    get:
+      summary: List proposals
+      operationId: listProposals
+      tags: [Proposals]
+      parameters:
+        - name: status
+          in: query
+          schema:
+            type: string
+            enum: [pending, approved, rejected, apply_failed, superseded]
+        - name: kind
+          in: query
+          schema:
+            type: string
+            enum: [runbook_new, runbook_update, memory_new, memory_update, cron_new, cron_update, skill_prompt_update]
+        - name: page
+          in: query
+          schema: {type: integer, minimum: 1}
+        - name: per_page
+          in: query
+          schema: {type: integer, minimum: 1, maximum: 200}
+          description: Items per page (default 50, max 200)
+      responses:
+        '200':
+          description: Page of proposals
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/Proposal'
+                  pagination:
+                    $ref: '#/components/schemas/PaginationMeta'
+        '503':
+          description: Proposal service not available
+
+  /proposals/count:
+    get:
+      summary: Count pending proposals
+      operationId: countProposals
+      tags: [Proposals]
+      responses:
+        '200':
+          description: Number of pending proposals
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  pending: {type: integer, format: int64}
+
+  /proposals/{uuid}:
+    parameters:
+      - name: uuid
+        in: path
+        required: true
+        schema:
+          type: string
+    get:
+      summary: Get a proposal
+      operationId: getProposal
+      tags: [Proposals]
+      responses:
+        '200':
+          description: Proposal
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Proposal'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  /proposals/{uuid}/approve:
+    parameters:
+      - name: uuid
+        in: path
+        required: true
+        schema:
+          type: string
+    post:
+      summary: Approve and apply a proposal
+      description: Approval applies the proposal immediately.
+      operationId: approveProposal
+      tags: [Proposals]
+      responses:
+        '200':
+          description: Proposal applied
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Proposal'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          description: Not approvable in its current status, or the target changed since the proposal was made (the response then carries the superseded proposal)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProposalConflict'
+        '422':
+          description: Applying failed; the proposal has status apply_failed and apply_error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProposalConflict'
+
+  /proposals/{uuid}/reject:
+    parameters:
+      - name: uuid
+        in: path
+        required: true
+        schema:
+          type: string
+    post:
+      summary: Reject a proposal
+      operationId: rejectProposal
+      tags: [Proposals]
+      responses:
+        '200':
+          description: Proposal rejected
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Proposal'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          description: Proposal is not pending
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+
+  /proposals/{uuid}/chat:
+    parameters:
+      - name: uuid
+        in: path
+        required: true
+        schema:
+          type: string
+    get:
+      summary: Get the refinement chat of a proposal
+      description: Poll while chat_status is "running" to wait for the assistant's reply.
+      operationId: getProposalChat
+      tags: [Proposals]
+      responses:
+        '200':
+          description: Transcript and status of the backing run
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  messages:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/ProposalChatMessage'
+                  chat_incident_uuid: {type: string}
+                  chat_status: {type: string}
+        '404':
+          $ref: '#/components/responses/NotFound'
+    post:
+      summary: Send a message to the proposal chat
+      description: >-
+        Starts a fresh agent turn that may revise the proposal draft. Only
+        pending and apply_failed proposals can be refined.
+      operationId: sendProposalChatMessage
+      tags: [Proposals]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [message]
+              properties:
+                message:
+                  type: string
+                  maxLength: 16000
+      responses:
+        '202':
+          description: Turn started
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  chat_incident_uuid: {type: string}
+                  status:
+                    type: string
+                    enum: [running]
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          description: Proposal is not refinable, or the assistant is still answering the previous message
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '503':
+          description: Agent worker not connected
+
+  # ===== HTTP Connectors =====
+  /http-connectors:
+    get:
+      summary: List HTTP connectors
+      operationId: listHTTPConnectors
+      tags: [HTTP Connectors]
+      responses:
+        '200':
+          description: HTTP connectors
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/HTTPConnector'
+    post:
+      summary: Create an HTTP connector
+      operationId: createHTTPConnector
+      tags: [HTTP Connectors]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/HTTPConnectorCreateRequest'
+      responses:
+        '201':
+          description: HTTP connector created
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPConnector'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '409':
+          description: Name already exists or conflicts with another tool type
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+
+  /http-connectors/{id}:
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+    get:
+      summary: Get an HTTP connector
+      operationId: getHTTPConnector
+      tags: [HTTP Connectors]
+      responses:
+        '200':
+          description: HTTP connector
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPConnector'
+        '404':
+          $ref: '#/components/responses/NotFound'
+    put:
+      summary: Update an HTTP connector
+      operationId: updateHTTPConnector
+      tags: [HTTP Connectors]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/HTTPConnectorUpdateRequest'
+      responses:
+        '200':
+          description: Updated HTTP connector
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPConnector'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          description: Name already exists or conflicts with another tool type
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+    delete:
+      summary: Delete an HTTP connector
+      operationId: deleteHTTPConnector
+      tags: [HTTP Connectors]
+      responses:
+        '204':
+          description: HTTP connector deleted
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  # ===== Retention and formatting rules =====
+  /settings/retention:
+    get:
+      summary: Get data retention settings
+      operationId: getRetentionSettings
+      tags: [Settings]
+      responses:
+        '200':
+          description: Retention settings
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RetentionSettings'
+    put:
+      summary: Update data retention settings
+      description: Omitted fields are left unchanged.
+      operationId: updateRetentionSettings
+      tags: [Settings]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                enabled: {type: boolean}
+                retention_days: {type: integer, minimum: 1, maximum: 3650}
+                cleanup_interval_hours: {type: integer, minimum: 1, maximum: 8760}
+      responses:
+        '200':
+          description: Updated retention settings
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RetentionSettings'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+
+  /formatting-rules:
+    get:
+      summary: List formatting rules in evaluation order
+      operationId: listFormattingRules
+      tags: [Settings]
+      responses:
+        '200':
+          description: Formatting rules
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/FormattingRule'
+    post:
+      summary: Create a formatting rule
+      description: The rule is added at the end of the evaluation order.
+      operationId: createFormattingRule
+      tags: [Settings]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/FormattingRuleCreateRequest'
+      responses:
+        '201':
+          description: Formatting rule created
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/FormattingRule'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+
+  /formatting-rules/reorder:
+    put:
+      summary: Reorder formatting rules
+      operationId: reorderFormattingRules
+      tags: [Settings]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [uuids]
+              properties:
+                uuids:
+                  type: array
+                  items: {type: string}
+                  description: Every existing rule UUID exactly once, in the desired evaluation order
+      responses:
+        '200':
+          description: Rules in the new order
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/FormattingRule'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+
+  /formatting-rules/{uuid}:
+    parameters:
+      - name: uuid
+        in: path
+        required: true
+        schema:
+          type: string
+    put:
+      summary: Update a formatting rule
+      operationId: updateFormattingRule
+      tags: [Settings]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/FormattingRuleUpdateRequest'
+      responses:
+        '200':
+          description: Updated formatting rule
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/FormattingRule'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '404':
+          $ref: '#/components/responses/NotFound'
+    delete:
+      summary: Delete a formatting rule
+      operationId: deleteFormattingRule
+      tags: [Settings]
+      responses:
+        '200':
+          description: Formatting rule deleted
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  status:
+                    type: string
+                    enum: [deleted]
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  # ===== LLM configuration by id =====
+  /settings/llm/{id}:
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+    get:
+      summary: Get an LLM configuration
+      operationId: getLLMConfig
+      tags: [Settings]
+      responses:
+        '200':
+          description: The configuration
+        '404':
+          description: Configuration not found
+    put:
+      summary: Update an LLM configuration
+      description: >-
+        Omitted fields are left unchanged. Setting api_key also enables the
+        configuration (an empty key disables it). Codex subscription
+        configurations accept only name, model and thinking_level.
+      operationId: updateLLMConfig
+      tags: [Settings]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                name:
+                  type: string
+                  maxLength: 100
+                api_key:
+                  type: string
+                model:
+                  type: string
+                thinking_level:
+                  type: string
+                  enum: [off, minimal, low, medium, high, xhigh, max]
+                base_url:
+                  type: string
+                  format: uri
+                temperature:
+                  type: number
+                  nullable: true
+                  minimum: 0
+                  maximum: 2
+                  description: Sampling override; null clears it back to the provider default.
+                top_p:
+                  type: number
+                  nullable: true
+                  minimum: 0
+                  maximum: 1
+                top_k:
+                  type: integer
+                  nullable: true
+                  minimum: 1
+                  maximum: 1000
+                max_tokens:
+                  type: integer
+                  nullable: true
+                  minimum: 1
+                  maximum: 1000000
+      responses:
+        '200':
+          description: The updated configuration
+        '400':
+          description: Validation error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '404':
+          description: Configuration not found
+    delete:
+      summary: Delete an LLM configuration
+      description: The active configuration and the last remaining one cannot be deleted.
+      operationId: deleteLLMConfig
+      tags: [Settings]
+      responses:
+        '200':
+          description: Configuration deleted
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  message: {type: string}
+        '400':
+          description: The configuration is active or the last one
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '404':
+          description: Configuration not found
+
+  /settings/llm/{id}/activate:
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+    put:
+      summary: Make an LLM configuration the active one
+      operationId: activateLLMConfig
+      tags: [Settings]
+      responses:
+        '200':
+          description: The configuration, with active true
+        '400':
+          description: Missing API key, model or base URL, or Codex not connected
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '404':
+          description: Configuration not found
+
+  # ===== Memories: export and drafting =====
+  /memories/export:
+    get:
+      summary: Export all memories as a zip
+      description: Zip of <scope>/<name>.md files.
+      operationId: exportMemories
+      tags: [Memories]
+      responses:
+        '200':
+          description: Zip archive
+          content:
+            application/zip:
+              schema:
+                type: string
+                format: binary
+
+  /memories/from-text:
+    post:
+      summary: Create a memory from free text
+      description: >-
+        A drafter turns the text into name, description, body and type (with a
+        deterministic fallback if the LLM call fails). A taken name gets a numeric
+        suffix. The memory is operator-authored.
+      operationId: createMemoryFromText
+      tags: [Memories]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [text]
+              properties:
+                text: {type: string}
+                scope:
+                  type: string
+                  description: '"global" (default) or a skill name'
+      responses:
+        '201':
+          description: Memory created
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Memory'}
+        '400':
+          $ref: '#/components/responses/BadRequest'
+
+  # ===== Context file summaries =====
+  /context/{id}/summarize:
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+    post:
+      summary: Summarize a context file again
+      description: Queues the summary again, after a failure or for a file uploaded before summaries existed.
+      operationId: summarizeContextFile
+      tags: [Context]
+      responses:
+        '202':
+          description: Summary queued
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ContextFile'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '503':
+          description: File summaries are not available
+
+  # ===== Skill scripts =====
+  /skills/{name}/scripts:
+    parameters:
+      - name: name
+        in: path
+        required: true
+        schema:
+          type: string
+    get:
+      summary: List the scripts of a skill
+      operationId: listSkillScripts
+      tags: [Skills]
+      responses:
+        '200':
+          description: Script file names
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  skill_name: {type: string}
+                  scripts_dir: {type: string}
+                  scripts:
+                    type: array
+                    items: {type: string}
+    delete:
+      summary: Delete all scripts of a skill
+      operationId: clearSkillScripts
+      tags: [Skills]
+      responses:
+        '200':
+          description: Scripts cleared
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  message: {type: string}
+                  skill_name: {type: string}
+
+  /skills/{name}/scripts/{filename}:
+    parameters:
+      - name: name
+        in: path
+        required: true
+        schema:
+          type: string
+      - name: filename
+        in: path
+        required: true
+        schema:
+          type: string
+    get:
+      summary: Get a skill script
+      operationId: getSkillScript
+      tags: [Skills]
+      responses:
+        '200':
+          description: Script content
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SkillScript'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '404':
+          $ref: '#/components/responses/NotFound'
+    put:
+      summary: Create or replace a skill script
+      operationId: updateSkillScript
+      tags: [Skills]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                content: {type: string}
+      responses:
+        '200':
+          description: Script saved
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success: {type: boolean}
+                  filename: {type: string}
+        '400':
+          $ref: '#/components/responses/BadRequest'
+    delete:
+      summary: Delete a skill script
+      operationId: deleteSkillScript
+      tags: [Skills]
+      responses:
+        '204':
+          description: Script deleted
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '404':
+          $ref: '#/components/responses/NotFound'
