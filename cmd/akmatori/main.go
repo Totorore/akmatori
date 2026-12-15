@@ -266,6 +266,9 @@ func main() {
 	providerRegistry.Register(messaging.NewTelegramProvider())
 	providerRegistry.Register(messaging.NewDiscordProvider())
 	providerRegistry.Register(messaging.NewZulipProvider())
+	// The webhook provider posts signed JSON to an operator endpoint; the URL
+	// and secret are read from the Integration at call time.
+	providerRegistry.Register(messaging.NewWebhookProvider())
 	alertHandler.SetChannelService(channelService)
 	alertHandler.SetProviderRegistry(providerRegistry)
 

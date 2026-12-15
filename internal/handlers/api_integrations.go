@@ -22,7 +22,7 @@ var botTokenProviders = map[database.MessagingProvider]struct{}{
 }
 
 // listeningProviders lists providers that support inbound listening
-// (can_listen=true channels). Telegram and Discord are outbound-only for now.
+// (can_listen=true channels). Telegram, Discord, Zulip and webhook are outbound-only for now.
 var listeningProviders = map[database.MessagingProvider]struct{}{
 	database.MessagingProviderSlack: {},
 }
@@ -42,6 +42,11 @@ func validateIntegrationCredentials(provider database.MessagingProvider, creds d
 			if v, _ := creds[key].(string); strings.TrimSpace(v) == "" {
 				return fmt.Errorf("credentials.%s is required for zulip integrations", key)
 			}
+		}
+	}
+	if provider == database.MessagingProviderWebhook {
+		if _, _, _, err := messaging.WebhookCredentials(creds); err != nil {
+			return err
 		}
 	}
 	return nil

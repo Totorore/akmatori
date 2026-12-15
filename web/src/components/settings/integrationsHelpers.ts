@@ -17,13 +17,15 @@ export interface ProviderUIConfig {
     name: string;
     label: string;
     secret?: boolean;
+    // optional fields may be left empty on create
+    optional?: boolean;
     placeholder?: string;
     hint?: string;
   }>;
 }
 
 // PROVIDER_CONFIGS is the single source of truth for which providers the UI
-// supports. Telegram, Discord and Zulip are outbound-only: their channels can post
+// supports. Telegram, Discord, Zulip and Webhook are outbound-only: their channels can post
 // alerts and cron results but cannot listen (the API rejects can_listen).
 export const PROVIDER_CONFIGS: ProviderUIConfig[] = [
   {
@@ -114,8 +116,40 @@ export const PROVIDER_CONFIGS: ProviderUIConfig[] = [
       {
         name: 'topic',
         label: 'Topic (optional)',
+        optional: true,
         placeholder: 'Akmatori',
         hint: 'Every alert and cron result is posted under this topic; replies stay in the topic of the original message.',
+      },
+    ],
+  },
+  {
+    provider: 'webhook',
+    label: 'Webhook',
+    iconText: 'WH',
+    available: true,
+    description:
+      'Post alerts and cron results as signed JSON to any HTTP endpoint (outbound only): automation platforms, notification relays, agent control planes.',
+    credentialFields: [
+      {
+        name: 'url',
+        label: 'Endpoint URL',
+        placeholder: 'https://relay.example.com/akmatori',
+        hint: 'Receives one POST per message, reply and update. Channel ID = any target string passed through in the payload (a room, thread or queue name).',
+      },
+      {
+        name: 'secret',
+        label: 'Signing secret (optional)',
+        secret: true,
+        optional: true,
+        placeholder: 'Shared secret',
+        hint: 'When set, every body is signed with HMAC-SHA256 and the hex digest is sent as X-Akmatori-Signature.',
+      },
+      {
+        name: 'auth_token',
+        label: 'Bearer token (optional)',
+        secret: true,
+        optional: true,
+        placeholder: 'Token for the Authorization header',
       },
     ],
   },
@@ -147,12 +181,12 @@ export function extractCredentialsForCreate(
 }
 
 // areCredentialsValidForCreate returns whether every required credential field
-// has been filled in for create. Update is a partial patch so this is not
-// used there. For Slack, all three secrets are required to mark the
+// has been filled in for create; fields marked optional may stay empty.
+// Update is a partial patch so this is not used there. For Slack, all three secrets are required to mark the
 // integration "configured" downstream.
 export function areCredentialsValidForCreate(
   config: ProviderUIConfig,
   values: Record<string, string>,
 ): boolean {
-  return config.credentialFields.every((f) => (values[f.name] ?? '').trim() !== '');
+  return config.credentialFields.every((f) => f.optional || (values[f.name] ?? '').trim() !== '');
 }

@@ -9,6 +9,8 @@ export function providerLabel(provider: MessagingProvider | string): string {
       return 'Telegram';
     case 'zulip':
       return 'Zulip';
+    case 'webhook':
+      return 'Webhook';
     default:
       return String(provider);
   }
@@ -25,6 +27,8 @@ export function providerIconText(provider: MessagingProvider | string): string {
       return 'TG';
     case 'zulip':
       return 'ZU';
+    case 'webhook':
+      return 'WH';
     default:
       return String(provider).slice(0, 2).toUpperCase();
   }
