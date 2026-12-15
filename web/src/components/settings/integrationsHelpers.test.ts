@@ -26,6 +26,16 @@ describe('PROVIDER_CONFIGS', () => {
     expect(cfg.credentialFields[0]).toMatchObject({ name: 'bot_token', label: 'Bot Token', secret: true });
   });
 
+  it('marks Webhook as available with url required and secret and token optional', () => {
+    const webhook = getProviderConfig('webhook');
+    expect(webhook).not.toBeNull();
+    expect(webhook!.available).toBe(true);
+    expect(webhook!.credentialFields.map((field) => field.name)).toEqual(['url', 'secret', 'auth_token']);
+    expect(webhook!.credentialFields.find((field) => field.name === 'secret')?.secret).toBe(true);
+    expect(areCredentialsValidForCreate(webhook!, { url: 'https://relay.example/in' })).toBe(true);
+    expect(areCredentialsValidForCreate(webhook!, { secret: 'x' })).toBe(false);
+  });
+
   it('marks Zulip as available with the bot credentials required by its API', () => {
     const zulip = getProviderConfig('zulip');
     expect(zulip).not.toBeNull();

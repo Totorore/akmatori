@@ -494,7 +494,7 @@ export interface ScriptInfo {
 
 // Messaging integrations & channels
 
-export type MessagingProvider = 'slack' | 'telegram' | 'discord' | 'zulip';
+export type MessagingProvider = 'slack' | 'telegram' | 'discord' | 'zulip' | 'webhook';
 
 export interface Integration {
   id: number;

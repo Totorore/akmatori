@@ -14,8 +14,8 @@ paths:
 
 Operators configure a messaging `Integration` (provider credentials) and `Channel` rows under it.
 Triggers (alert sources, cron jobs, workspace default) reference Channels by UUID. Slack is
-inbound + outbound; Telegram, Discord and Zulip are outbound-only providers (`can_listen=true`
-is rejected by the channels API).
+inbound + outbound; Telegram, Discord, Zulip and the generic webhook are outbound-only providers
+(`can_listen=true` is rejected by the channels API).
 
 - never call Slack APIs directly from handlers or services — resolve a `Channel` and go through
   `ProviderRegistry.Get(channel.Integration.Provider)` (`PostMessage` / `PostThreadReply` /
@@ -47,6 +47,14 @@ is rejected by the channels API).
   channel (stream) name or id. API calls are form-encoded through `botHTTP` (timeout, proxy, one
   429 retry). A thread reply posts to the parent's stream + topic (`GET /messages/{id}` →
   `message.display_recipient` / `message.subject`), falling back to the channel's topic
+- Webhook (outbound only, `docs/webhook-channel.md`): credentials `url` (required, absolute http/https,
+  validated by `messaging.WebhookCredentials` on create), optional `secret` (HMAC-SHA256 of the raw
+  body in `X-Akmatori-Signature`) and `auth_token` (Bearer). external_id is a free target string
+  passed through in the payload. One POST per message/reply/update/test with `X-Akmatori-Event`
+  and `X-Akmatori-Delivery`; the text is the Markdown unchanged, never truncated; a 2xx with
+  `{"message_id"}` lets the receiver choose the id used for later replies and updates; 429 with
+  Retry-After is retried once. The payload shape is versioned (`WebhookPayloadVersion`): add fields,
+  never rename them
 - providers that implement `messaging.CredentialTester` back `POST /api/integrations/{uuid}/test`
 
 ## Slack investigation UX

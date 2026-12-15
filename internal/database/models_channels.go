@@ -13,16 +13,19 @@ const (
 	MessagingProviderTelegram MessagingProvider = "telegram"
 	MessagingProviderDiscord  MessagingProvider = "discord"
 	MessagingProviderZulip    MessagingProvider = "zulip"
+	// MessagingProviderWebhook posts JSON to an operator-supplied HTTP endpoint.
+	MessagingProviderWebhook MessagingProvider = "webhook"
 )
 
 // ValidMessagingProviders returns all known messaging provider identifiers.
-// Telegram, Discord and Zulip are outbound-only (no listening) for now.
+// Telegram, Discord, Zulip and the generic webhook are outbound-only (no listening) for now.
 func ValidMessagingProviders() []MessagingProvider {
 	return []MessagingProvider{
 		MessagingProviderSlack,
 		MessagingProviderTelegram,
 		MessagingProviderDiscord,
 		MessagingProviderZulip,
+		MessagingProviderWebhook,
 	}
 }
 
