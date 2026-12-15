@@ -23,6 +23,31 @@ infrastructure through real tools, and executes remediation behind approval gate
 
 </div>
 
+## About this fork
+
+This is [Totorore's](https://torefx.com/) fork of [akmatori/akmatori](https://github.com/akmatori/akmatori), used to run
+Akmatori as the operations system for a fleet of small Linux hosts, driven by AI agents from the terminal rather
+than from the dashboard. Everything added here is written to be useful to any Akmatori user and is offered
+upstream; nothing in the repository is specific to one installation.
+
+Added in this fork (each on its own branch, merged into `sonic`, which is what the fork's own install runs):
+
+| Branch | What | Status |
+|---|---|---|
+| `feature/akm-cli` | `akm`, a dependency-free Go CLI for the whole REST API: incidents, answers, proposals, connectors, tools, alert sources, skills, runbooks, memories, cron jobs, settings. JSON by default, `--text` for people, re-login on 401, and an [Agent Skills](https://github.com/agentskills/agentskills) document so coding agents can operate an install. See [`cmd/akm/README.md`](cmd/akm/README.md). | ready for upstream |
+| `feature/webhook-channel` | A generic **Webhook** messaging provider next to Slack, Telegram, Discord and Zulip: every outbound message, reply and update as signed JSON (HMAC-SHA256) to an HTTP endpoint, so automation platforms, notification relays and agent control planes can receive findings. See [`docs/webhook-channel.md`](docs/webhook-channel.md). | ready for upstream |
+| `feature/openapi-missing-routes` | `docs/openapi.yaml` completed with the routes the API serves but did not document (runbooks, proposals, events, HTTP connectors, incident sub-routes, alert actions, retention, formatting rules, LLM config actions). | ready for upstream |
+
+Planned next: alert investigation results posted to any channel provider (today only Slack receives them),
+API keys for scripts and agents instead of 24-hour login tokens, and a policy layer for remediation
+(`auto | propose | never` per action pattern with per-incident caps). A small companion,
+[akmatori-t3-bridge](https://github.com/Totorore/akmatori-t3-bridge), forwards webhook-channel posts to
+[T3 Code](https://github.com/pingdotgg/t3code) threads.
+
+`main` tracks upstream unchanged. Upstream's own README follows.
+
+---
+
 ## How It Works
 
 1. **An alert fires** — from an Alertmanager, PagerDuty, Grafana, Datadog, or Zabbix webhook, a monitored Slack channel, or a cron schedule.
